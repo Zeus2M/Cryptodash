@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #f0b90b;
+  --color-bg-main: #0b0e11;
+  --color-bg-card: #1e2329;
+  --color-text-main: #eaecef;
+  --color-text-dim: #707a8a;
+  --color-success: #2ebd85;
+  --color-danger: #f6465d;
+}
+
+@layer base {
+  body {
+    @apply bg-bg-main text-text-main antialiased font-sans overflow-x-hidden;
+  }
+}
+
+@layer utilities {
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #474d57;
+    border-radius: 10px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #5e6673;
+  }
+}
+

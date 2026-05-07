@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with balance information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "usdtBalance": { "type": "number" },
+        "totalEquivBalance": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "usdtBalance"]
+    },
+    "Trade": {
+      "title": "Trade",
+      "description": "A record of a buy or sell trade",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "pair": { "type": "string" },
+        "type": { "type": "string", "enum": ["buy", "sell"] },
+        "orderType": { "type": "string", "enum": ["market", "limit"] },
+        "amount": { "type": "number" },
+        "price": { "type": "number" },
+        "total": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "pair", "type", "amount", "price", "timestamp"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "An open order that hasn't been filled yet",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "pair": { "type": "string" },
+        "type": { "type": "string", "enum": ["buy", "sell"] },
+        "orderType": { "type": "string" },
+        "amount": { "type": "number" },
+        "price": { "type": "number" },
+        "status": { "type": "string", "enum": ["open", "filled", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "pair", "type", "amount", "price", "status"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A record of a deposit or withdrawal",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["deposit", "withdrawal"] },
+        "amount": { "type": "number" },
+        "asset": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed", "failed"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "amount", "asset", "status", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile document"
+    },
+    "/trades/{tradeId}": {
+      "schema": "Trade",
+      "description": "Completed trades"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Open or history orders"
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Deposit and withdrawal history"
+    }
+  }
+}

@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -------------------------------------------------------------------------
+    // HELPERS
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // VALIDATION HELPERS
+    // -------------------------------------------------------------------------
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'usdtBalance', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             data.email is string && data.email.size() <= 256 &&
+             data.usdtBalance is number && data.usdtBalance >= 0;
+    }
+
+    function isValidTrade(data) {
+      return data.keys().hasAll(['userId', 'pair', 'type', 'amount', 'price', 'timestamp']) &&
+             data.userId == request.auth.uid &&
+             data.pair is string && data.pair.size() <= 20 &&
+             data.type in ['buy', 'sell'] &&
+             data.amount is number && data.amount > 0 &&
+             data.price is number && data.price > 0 &&
+             data.timestamp == request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['userId', 'pair', 'type', 'amount', 'price', 'status', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.pair is string && data.pair.size() <= 20 &&
+             data.type in ['buy', 'sell'] &&
+             data.status in ['open', 'filled', 'cancelled'] &&
+             data.amount is number && data.amount > 0 &&
+             data.price is number && data.price > 0;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['userId', 'type', 'amount', 'asset', 'status', 'timestamp']) &&
+             data.userId == request.auth.uid &&
+             data.type in ['deposit', 'withdrawal'] &&
+             data.status in ['pending', 'completed', 'failed'] &&
+             data.amount is number && data.amount > 0 &&
+             data.asset == 'USDT';
+    }
+
+    // -------------------------------------------------------------------------
+    // RULES
+    // -------------------------------------------------------------------------
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['usdtBalance', 'displayName', 'totalEquivBalance']);
+    }
+
+    match /trades/{tradeId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isOwner(existing().userId);
+      allow create: if isSignedIn() && isValidTrade(incoming());
+    }
+
+    match /orders/{orderId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isOwner(existing().userId);
+      allow create: if isSignedIn() && isValidOrder(incoming());
+      allow update: if isOwner(existing().userId) && isValidOrder(incoming()) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+    }
+
+    match /transactions/{transactionId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isOwner(existing().userId);
+      allow create: if isSignedIn() && isValidTransaction(incoming());
+    }
+  }
+}
